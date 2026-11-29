@@ -135,7 +135,7 @@ window.addEventListener('pagehide',stopFeedback);
 syncHaptic();
 const settingsToggle=$('settingsToggle'),settingsPanel=$('settingsPanel');
 settingsToggle.hidden=!AudioEngine&&!hapticSupported;
-settingsToggle.addEventListener('click',()=>{if(settingsPanel.open)return;settingsPanel.showModal();settingsToggle.setAttribute('aria-expanded','true');});
+settingsToggle.addEventListener('click',()=>{if(settingsPanel.open)return;settingsPanel.showModal();settingsToggle.setAttribute('aria-expanded','true');recordDialogNavigation('settings');});
 // Keep keyboard focus within the visible Settings controls in both directions.
 settingsPanel.addEventListener('keydown',e=>{
  if(e.key!=='Tab')return;
@@ -146,7 +146,7 @@ settingsPanel.addEventListener('keydown',e=>{
  else if(!e.shiftKey&&(current===last||!settingsPanel.contains(current))){e.preventDefault();first.focus();}
 });
 $('settingsClose').addEventListener('click',()=>settingsPanel.close());
-settingsPanel.addEventListener('close',()=>{settingsToggle.setAttribute('aria-expanded','false');if(settingsToggle.getClientRects().length)settingsToggle.focus({preventScroll:true});});
+settingsPanel.addEventListener('close',()=>{if(settingsPanel.open)return;recordDialogClose('settings');settingsToggle.setAttribute('aria-expanded','false');if(settingsToggle.getClientRects().length)settingsToggle.focus({preventScroll:true});});
 let settingsOutsideDown=false;
 function outsideSettings(e){const r=settingsPanel.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;}
 settingsPanel.addEventListener('pointerdown',e=>{settingsOutsideDown=e.target===settingsPanel&&outsideSettings(e);});
@@ -220,7 +220,9 @@ function displayQuestion(q){
 }
 
 // Round state and local leaderboard.
-let streak=0,question={a:3n,b:4n,options:[6n,7n,8n]},wrong=null,correct=null,locked=false,screen='home',round=0,highlight=null;
+let historyReady=false,historyApplying=false,historyPending=false,historyCurrent=null,historyContinuation=null;
+let streak=0,question={a:3n,b:4n,options:[6n,7n,8n]},wrong=null,correct=null,locked=false,screen='home',round=0,highlight=null,resultCommitted=false;
+const runGeneration=Object.fromEntries(Object.keys(GAMES).map(id=>[id,0]));
 // Each playable game owns its records; sound and vibration remain shared.
 function readGameState(config){
  const state={savedRun:null,learning:new Map(),scores:[],storageOK:true};
@@ -235,7 +237,7 @@ let {savedRun,learning,scores,storageOK}=gameStates[GAME.id];
 let pendingQuestion=null,lastPractice=-Infinity;
 function syncResume(){const label=$('startLabel'),text=savedRun?'Resume':'Play',restart=$('restartRun');if(label.textContent!==text)label.textContent=text;if(restart.hidden!==!savedRun)restart.hidden=!savedRun}
 function saveRun(q=question){savedRun={v:2,streak,question:q};try{localStorage.setItem(RUN_KEY,JSON.stringify({...savedRun,question:serializeQuestion(q)}))}catch{}syncResume()}
-function clearRun(){savedRun=null;pendingQuestion=null;try{localStorage.removeItem(RUN_KEY)}catch{}syncResume()}
+function clearRun(){runGeneration[GAME.id]++;savedRun=null;pendingQuestion=null;try{localStorage.removeItem(RUN_KEY)}catch{}syncResume()}
 // Shared-device learning history, bounded and free of names or other identifiers.
 const pairKey=(a,b)=>(GAME.id==='subtraction'||GAME.id==='division')?[a,b].join(':'):[a<b?a:b,a<b?b:a].join(':');
 function recordLearning(q,success){if(q.a>999n||q.b>999n)return;const key=pairKey(q.a,q.b),old=learning.get(key)||0;if(success&&!old)return;const next=success?old-1:Math.min(5,old+2);learning.delete(key);if(next)learning.set(key,next);while(learning.size>256)learning.delete(learning.keys().next().value);try{localStorage.setItem(LEARN_KEY,JSON.stringify([...learning]))}catch{}}
@@ -268,7 +270,7 @@ function renderBoard(dir=0){
  board.classList.remove('enter');if(dir){board.style.setProperty('--slide',dir>0?'12px':'-12px');void board.offsetWidth;board.classList.add('enter')}
  $('scorePager').hidden=pages===1;document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',Number(b.dataset.page)===scorePage?'page':'false'));$('pageStatus').textContent=scores.length?`Ranks ${(scorePage-1)*5+1} to ${Math.min(scorePage*5,scores.length)}`:'';$('boardNote').hidden=storageOK;
 }
-function changeScorePage(delta){const next=Math.max(1,Math.min(scorePage+delta,Math.ceil(scores.length/5)||1));if(next!==scorePage){scorePage=next;renderBoard(delta)}}
+function changeScorePage(delta){const next=Math.max(1,Math.min(scorePage+delta,Math.ceil(scores.length/5)||1));if(next!==scorePage){scorePage=next;renderBoard(delta);recordScorePage()}}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>changeScorePage(Number(b.dataset.page)-scorePage)));
 let swipeStart=null;const swipeBoard=$('board');swipeBoard.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;swipeStart={x:e.clientX,y:e.clientY,id:e.pointerId};swipeBoard.setPointerCapture(e.pointerId)});swipeBoard.addEventListener('pointercancel',()=>swipeStart=null);swipeBoard.addEventListener('lostpointercapture',()=>swipeStart=null);swipeBoard.addEventListener('pointerup',e=>{if(!swipeStart||swipeStart.id!==e.pointerId)return;const px=e.clientX-swipeStart.x,py=e.clientY-swipeStart.y,dx=shortLandscape.matches?py:px,dy=shortLandscape.matches?-px:py;swipeStart=null;const scale=logicalRect(swipeBoard).width/swipeBoard.offsetWidth;if(Math.abs(dx)>Math.max(24,45*scale)&&Math.abs(dx)>Math.abs(dy)*1.4)changeScorePage(dx<0?1:-1)});
 
@@ -277,7 +279,7 @@ let screenMotion=null;
 const reduceScreen=matchMedia('(prefers-reduced-motion: reduce)');
 function stopScreenMotion(){screenMotion?.finish()}
 function showScreen(next,onComplete=()=>{}){
- stopScreenMotion();const previous=screen;
+ stopScreenMotion();const previous=screen;recordScreenNavigation(previous,next);
  const outgoing=$(previous+'Screen'),incoming=$(next+'Screen');
  const route=previous+'>'+next;
  const sideways={'home>scores':1,'scores>home':-1,'over>share':1,'share>over':-1,'over>scores':1};
@@ -323,8 +325,8 @@ function qualifies(n){return n>0&&(scores.length<10||n>scores[9].score)}
 function rankFor(n){return scores.filter(x=>x.score>=n).length+1}
 function ordinal(n){return n+(['th','st','nd','rd'][n]||'th')}
 function cleanInitials(value){return value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3)}
-function syncInitials(){const input=$('playerName');const raw=input.value;const pos=input.selectionStart??raw.length;const name=cleanInitials(raw);if(raw!==name){input.value=name;const cursor=cleanInitials(raw.slice(0,pos)).length;input.setSelectionRange(cursor,cursor)}const cursor=Math.min(2,input.selectionStart??name.length);document.querySelectorAll('.initial-slot').forEach((slot,i)=>{slot.textContent=name[i]||'';slot.classList.toggle('active',name.length<3&&i===(document.activeElement===input?cursor:name.length))});$('confirmInitials').disabled=name.length!==3;syncShareAvailability()}
-function saveScore(e){e.preventDefault();if(screen!=='over'||!qualifies(streak))return;const input=$('playerName'),name=cleanInitials(input.value);if(name.length!==3)return;playCue('save');const item={name:name.slice(0,3),score:streak};scores.splice(rankFor(streak)-1,0,item);scores=scores.slice(0,10);highlight=item;try{localStorage.setItem(STORAGE,JSON.stringify(scores));storageOK=true}catch{storageOK=false}input.blur();showScores(true)}
+function syncInitials(){const input=$('playerName');const raw=input.value;const pos=input.selectionStart??raw.length;const name=cleanInitials(raw);if(raw!==name){input.value=name;const cursor=cleanInitials(raw.slice(0,pos)).length;input.setSelectionRange(cursor,cursor)}const cursor=Math.min(2,input.selectionStart??name.length);document.querySelectorAll('.initial-slot').forEach((slot,i)=>{slot.textContent=name[i]||'';slot.classList.toggle('active',name.length<3&&i===(document.activeElement===input?cursor:name.length))});$('confirmInitials').disabled=name.length!==3||resultCommitted;syncShareAvailability()}
+function saveScore(e){e.preventDefault();if(screen!=='over'||resultCommitted||!qualifies(streak))return;const input=$('playerName'),name=cleanInitials(input.value);if(name.length!==3)return;playCue('save');const item={name:name.slice(0,3),score:streak};scores.splice(rankFor(streak)-1,0,item);scores=scores.slice(0,10);highlight=item;resultCommitted=true;try{localStorage.setItem(STORAGE,JSON.stringify(scores));storageOK=true}catch{storageOK=false}input.blur();showScores(true)}
 function syncShareAvailability(){const button=$('shareButton'),eligible=screen==='over'&&!$('entryForm').hidden;button.hidden=!eligible;button.disabled=!eligible||shareInitials().length!==3;button.title=button.disabled?"Enter three initials to share":"Share streak";}
 function shareInitials(){
  const raw=cleanInitials($('playerName')?.value||'');
@@ -451,14 +453,15 @@ function update(animate=false,pop=false){
  afterFit();
 }
 function setReview(active){$('pauseRun').hidden=active;$('playScreen').classList.toggle('reviewing',active);$('reviewNext').hidden=!active;$('playScreen').setAttribute('aria-label',active?'Review your last answer':'Gameplay')}
-function startGame(){if(screen!=='home'&&screen!=='over')return;playCue('start');const token=++round;const resume=screen==='home'?savedRun:null;streak=resume?resume.streak:0;wrong=null;correct=null;locked=true;highlight=null;pendingQuestion=null;lastPractice=streak-6;setReview(false);question=resume?resume.question:nextQuestion();saveRun();update(true);$('pauseRun').disabled=true;showScreen('play',()=>{if(round!==token||screen!=='play')return;locked=false;$('pauseRun').disabled=false;update();$('equation').setAttribute('tabindex','-1');$('equation').focus({preventScroll:true})})}
+function startGame(){if(screen!=='home'&&screen!=='over')return;playCue('start');const token=++round;const resume=screen==='home'?savedRun:null;streak=resume?resume.streak:0;resultCommitted=false;wrong=null;correct=null;locked=true;highlight=null;pendingQuestion=null;lastPractice=streak-6;setReview(false);question=resume?resume.question:nextQuestion();saveRun();update(true);$('pauseRun').disabled=true;showScreen('play',()=>{if(round!==token||screen!=='play')return;locked=false;$('pauseRun').disabled=false;update();$('equation').setAttribute('tabindex','-1');$('equation').focus({preventScroll:true})})}
 function pauseGame(){if(screen!=='play'||wrong!==null||(locked&&!pendingQuestion))return;stopFeedback();saveRun(pendingQuestion||question);pendingQuestion=null;showHome()}
 $('pauseRun').addEventListener('click',pauseGame);
 const restartPanel=$('restartPanel');
 function restartGame(){if(screen!=='home'||!savedRun)return;clearRun();startGame();}
-$('restartRun').addEventListener('click',()=>{if(screen!=='home'||!savedRun||restartPanel.open)return;if(savedRun.streak>0)restartPanel.showModal();else restartGame();});
+$('restartRun').addEventListener('click',()=>{if(screen!=='home'||!savedRun||restartPanel.open)return;if(savedRun.streak>0){restartPanel.showModal();recordDialogNavigation('restart');}else restartGame();});
 $('restartCancel').addEventListener('click',()=>restartPanel.close());
-$('restartConfirm').addEventListener('click',()=>{restartPanel.close();restartGame();});
+restartPanel.addEventListener('close',()=>recordDialogClose('restart'));
+$('restartConfirm').addEventListener('click',()=>{restartPanel.close();if(!historyPrevious(restartGame))restartGame();});
 let restartOutsideDown=false;
 function outsideRestart(e){const r=restartPanel.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;}
 restartPanel.addEventListener('pointerdown',e=>{restartOutsideDown=e.target===restartPanel&&outsideRestart(e);});
@@ -487,8 +490,8 @@ function useKey(key){
  question.draft=draft;saveRun();syncDirect();fitNumberText();
 }
 keys.forEach(key=>key.addEventListener('click',()=>useKey(key.dataset.key)));
-$('reviewNext').addEventListener('click',gameOver);buttons.forEach((b,i)=>b.addEventListener('click',()=>answer(i)));$('startButton').addEventListener('click',startGame);$('scoresButton').addEventListener('click',showScores);$('scoresBack').addEventListener('click',()=>showHome(true));$('retryButton').addEventListener('click',startGame);$('shareButton').addEventListener('click',openSharePreview);$('homeButton').addEventListener('click',showHome);$('skipScore').addEventListener('click',()=>{$('playerName').blur();showHome()});$('entryForm').addEventListener('submit',saveScore);for(const event of ['input','focus','blur','click','keyup','select'])$('playerName').addEventListener(event,syncInitials);
-document.addEventListener('keydown',e=>{if(settingsPanel.open||restartPanel.open||!document.getElementById('launcherScreen').hidden)return;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,[contenteditable=true]'))return;if(screen==='play'&&question.format==='direct'&&wrong===null&&(/^[0-9]$/.test(e.key)||['Backspace','Enter','Delete'].includes(e.key)||(GAME.id==='subtraction'&&(e.key==='-'||e.key==='\u2212')))){if(e.key==='Enter'&&e.target.closest('button:not(.keypad-key)'))return;e.preventDefault();useKey(e.key==='Enter'?'submit':['Backspace','Delete'].includes(e.key)?'delete':(e.key==='-'||e.key==='\u2212')?'sign':e.key)}else if(screen==='play'&&['1','2','3'].includes(e.key)){e.preventDefault();answer(Number(e.key)-1)}else if(screen==='scores'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();changeScorePage(e.key==='ArrowRight'?1:-1)}else if(screen==='share'&&e.key==='Escape'){e.preventDefault();closeSharePreview()}else if(screen==='scores'&&e.key==='Escape'){e.preventDefault();showHome(true)}else if(screen==='home'&&e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();startGame()}});
+$('reviewNext').addEventListener('click',gameOver);buttons.forEach((b,i)=>b.addEventListener('click',()=>answer(i)));$('startButton').addEventListener('click',startGame);$('scoresButton').addEventListener('click',showScores);$('scoresBack').addEventListener('click',()=>{if(!historyPrevious())showHome(true)});$('retryButton').addEventListener('click',startGame);$('shareButton').addEventListener('click',openSharePreview);$('homeButton').addEventListener('click',showHome);$('skipScore').addEventListener('click',()=>{$('playerName').blur();showHome()});$('entryForm').addEventListener('submit',saveScore);for(const event of ['input','focus','blur','click','keyup','select'])$('playerName').addEventListener(event,syncInitials);
+document.addEventListener('keydown',e=>{if(settingsPanel.open||restartPanel.open||!document.getElementById('launcherScreen').hidden)return;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,[contenteditable=true]'))return;if(screen==='play'&&question.format==='direct'&&wrong===null&&(/^[0-9]$/.test(e.key)||['Backspace','Enter','Delete'].includes(e.key)||(GAME.id==='subtraction'&&(e.key==='-'||e.key==='\u2212')))){if(e.key==='Enter'&&e.target.closest('button:not(.keypad-key)'))return;e.preventDefault();useKey(e.key==='Enter'?'submit':['Backspace','Delete'].includes(e.key)?'delete':(e.key==='-'||e.key==='\u2212')?'sign':e.key)}else if(screen==='play'&&['1','2','3'].includes(e.key)){e.preventDefault();answer(Number(e.key)-1)}else if(screen==='scores'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();changeScorePage(e.key==='ArrowRight'?1:-1)}else if(screen==='share'&&e.key==='Escape'){e.preventDefault();closeSharePreview()}else if(screen==='scores'&&e.key==='Escape'){e.preventDefault();if(!historyPrevious())showHome(true)}else if(screen==='home'&&e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();startGame()}});
 
 
 // One mounted engine instance; the launcher selects the active game.
@@ -575,10 +578,10 @@ function switchGame(id){
  round++;streak=0;question={a:3n,b:4n,options:[6n,7n,8n]};wrong=null;correct=null;locked=false;highlight=null;pendingQuestion=null;lastPractice=-Infinity;scorePage=1;
  resetSharePreview();setReview(false);selectEnvironment(GAME);lastFitSignature='';syncResume();renderBoard();fitGame();
 }
-function openGame(id){if(launcher.hidden||shellMotion)return;switchGame(id);moveShell(true);}
+function openGame(id){if(launcher.hidden||shellMotion)return;switchGame(id);recordGameNavigation();moveShell(true);}
 function openAddition(){openGame('addition');}
 function syncLauncherRecord(tile,state,config){const record=tile.querySelector('.tile-record'),leader=state.scores[0];record.hidden=!leader;if(leader){record.querySelector('.record-name').textContent='#1 '+leader.name;record.querySelector('.record-value').textContent=String(leader.score);record.dataset.long=String(leader.score).length>8?'true':'false';}tile.setAttribute('aria-label',`Open ${config.name}${state.savedRun?', resume available':''}${leader?`, local first place ${leader.name}, ${leader.score} streak`:''}`);}
-function openLauncher(focus=true){if(screen!=='home'||shellMotion)return;moveShell(false,focus,focus);}
+function openLauncher(focus=true){if(screen!=='home'||shellMotion)return;recordLauncherNavigation();moveShell(false,focus,focus);}
 window.addEventListener('resize',stopShellMotion);window.visualViewport?.addEventListener('resize',stopShellMotion);
 reduceShell.addEventListener?.('change',stopShellMotion);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopShellMotion();});
@@ -591,4 +594,112 @@ shortLandscape.addEventListener?.('change',syncOrientation);
 if(!shortLandscape.addEventListener)shortLandscape.addListener(syncOrientation);
 openLauncher(false);
 syncOrientation();
+
+// Same-URL browser history records screens, never individual questions.
+
+const historySession=Date.now().toString(36)+'-'+performance.now().toString(36);
+const priorHistoryEntry=history.state?.justMath;
+function historyPosition(entry){if(Number.isSafeInteger(entry?.position)&&entry.position>=0)return entry.position;let n=0;while(entry?.parent&&n<1000){n++;entry=entry.parent}return n;}
+const initialHistoryPosition=historyPosition(priorHistoryEntry);
+let historySerial=0,historyTraversal=0;
+function historyEntry(view,parent=historyCurrent){return {session:historySession,id:++historySerial,position:parent?historyPosition(parent)+1:(historyCurrent?historyPosition(historyCurrent):initialHistoryPosition),view,game:GAME.id,generation:runGeneration[GAME.id],scorePage:view==='scores'?scorePage:undefined,parent};}
+function skipHistory(delta){const token=++historyTraversal;historyPending=true;history.go(delta);setTimeout(()=>{if(historyTraversal===token)historyPending=false;},1000);}
+function historyWrite(entry,replace=false){try{history[replace?'replaceState':'pushState']({justMath:entry},'');historyCurrent=entry;return true}catch{historyCurrent=null;historyReady=false;return false;}}
+function historyPrevious(continuation=null){
+ if(!historyReady||historyApplying||historyPending||!historyCurrent?.parent)return false;
+ historyContinuation=continuation?{run:continuation,target:historyCurrent.parent.id}:null;historyPending=true;history.back();return true;
+}
+function historyReturn(view){
+ if(!historyReady||historyApplying)return;
+ const parent=historyCurrent?.parent;
+ if(parent?.view===view&&(view==='launcher'||parent.game===GAME.id)){
+  historyPending=true;historyCurrent=parent;history.back();
+ }else historyWrite(historyEntry(view,historyCurrent?.parent||null),true);
+}
+function recordScreenNavigation(previous,next){
+ if(!historyReady||historyApplying||previous===next)return;
+ if(next==='home'&&(previous==='play'||previous==='over'||previous==='scores')){historyReturn('home');return;}
+ if(next==='over'&&previous==='play'){historyWrite(historyEntry('over',historyCurrent?.parent||null),true);return;}
+ if(next==='over'&&previous==='share'){historyReturn('over');return;}
+ if(next==='play'&&previous==='over')historyWrite(historyEntry('home',historyCurrent?.parent||null),true);
+ historyWrite(historyEntry(next));
+}
+function recordScorePage(){if(historyReady&&!historyApplying&&historyCurrent?.view==='scores'){historyCurrent.scorePage=scorePage;historyWrite(historyCurrent,true);}}
+function recordGameNavigation(){if(historyReady&&!historyApplying)historyWrite(historyEntry('home'));}
+function recordLauncherNavigation(){if(historyReady&&!historyApplying)historyReturn('launcher');}
+function recordDialogNavigation(view){if(historyReady&&!historyApplying)historyWrite(historyEntry(view));}
+function recordDialogClose(view){if((view==='settings'&&settingsPanel.open)||(view==='restart'&&restartPanel.open))return;if(historyReady&&!historyApplying&&!historyPending&&historyCurrent?.view===view)historyReturn(historyCurrent.parent?.view||'launcher');}
+// Ignore extra UI input while an in-app Back traversal is pending.
+document.addEventListener('click',e=>{if(historyPending){e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('keydown',e=>{if(historyPending){e.preventDefault();e.stopImmediatePropagation();}},true);
+function applyHistory(entry){
+ historyApplying=true;
+ try{
+  stopShellMotion();stopScreenMotion();
+  if(settingsPanel.open)settingsPanel.close();
+  if(restartPanel.open)restartPanel.close();
+  let view=entry?.view||'launcher',id=entry?.game;
+  if(!GAMES[id])view='launcher';
+  if(view==='play'&&(entry.generation!==runGeneration[id]||!(id===GAME.id?savedRun:gameStates[id].savedRun)))view='home';
+  if((view==='over'||view==='share')&&(id!==GAME.id||wrong===null||entry.generation!==runGeneration[id]))view='home';
+  if(view==='settings'||view==='restart'){
+   const dialog=view,parent=entry.parent;
+   if(!parent){view='launcher';}else{applyHistory(parent);if(dialog==='settings'&&!settingsPanel.open){settingsPanel.showModal();settingsToggle.setAttribute('aria-expanded','true');}else if(dialog==='restart'&&savedRun?.streak>0&&!restartPanel.open)restartPanel.showModal();return;}
+  }
+  if(view==='launcher'){
+   if(screen==='play'&&wrong===null)pauseGame();else if(screen!=='home')showHome();
+   stopScreenMotion();if(!launcher.hidden){}else openLauncher();
+  }else{
+   if(id!==GAME.id){if(screen==='play'&&wrong===null)pauseGame();else if(screen!=='home')showHome();stopScreenMotion();switchGame(id);}
+   if(!launcher.hidden){if(screen!=='home')showHome();stopScreenMotion();moveShell(true);stopShellMotion();}
+   if(view==='home'){
+    if(screen==='play'&&wrong===null)pauseGame();else if(screen!=='home')showHome(screen==='scores');
+   }else if(view==='play'){
+    if(screen!=='play'){if(screen!=='home')showHome();stopScreenMotion();startGame();}
+   }else if(view==='scores'){
+    if(screen==='play'&&wrong===null)pauseGame();
+    if(screen!=='scores')showScores();
+    if(Number.isInteger(entry.scorePage)&&scorePage!==entry.scorePage){scorePage=Math.max(1,entry.scorePage);renderBoard();}
+   }else if(view==='over'){
+    if(screen==='share')closeSharePreview();else if(screen!=='over')showScreen('over',()=>{syncInitials();$('overTitle').focus({preventScroll:true})});
+   }else if(view==='share'){
+    if(screen!=='over')showScreen('over');stopScreenMotion();openSharePreview({currentTarget:$('shareButton')});
+   }
+  }
+  if(view!==entry?.view){const fixed=historyEntry(view,entry?.parent||null);historyWrite(fixed,true);}
+ }finally{historyApplying=false;}
+}
+window.addEventListener('popstate',event=>{
+ historyTraversal++;historyPending=false;
+ const entry=event.state?.justMath;
+ if(entry&&entry.session!==historySession){
+  historyContinuation=null;
+  // A refresh starts at the launcher. Skip obsolete entries on Back and
+  // reject stale Forward entries without manufacturing new history.
+  if(historyPosition(entry)<historyPosition(historyCurrent))skipHistory(-(historyPosition(entry)+1));
+  else skipHistory(-1);
+  return;
+ }
+ if(!entry){historyContinuation=null;historyCurrent=null;applyHistory(null);return;}
+ historyCurrent=entry;
+ // A completed or replaced run, including a dialog opened over it, must
+ // never be revived by Forward or create a duplicate home entry.
+ const valid=e=>{
+  if(!e||!GAMES[e.game])return false;
+  if(e.view==='play')return e.generation===runGeneration[e.game]&&Boolean(e.game===GAME.id?savedRun:gameStates[e.game]?.savedRun);
+  if(e.view==='over'||e.view==='share')return e.game===GAME.id&&wrong!==null&&e.generation===runGeneration[e.game];
+  if((e.view==='settings'||e.view==='restart')&&e.parent)return valid(e.parent);
+  return true;
+ };
+ if(!valid(entry)&&entry.parent){historyContinuation=null;historyPending=true;history.back();return;}
+ applyHistory(entry);const continuation=historyContinuation;historyContinuation=null;if(continuation&&entry.id===continuation.target)continuation.run();
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ historyTraversal++;historyPending=false;historyContinuation=null;
+ const entry=history.state?.justMath;
+ if(entry?.session===historySession){historyCurrent=entry;applyHistory(entry);}
+});
+historyReady=historyWrite(historyEntry('launcher',null),true);
+
 

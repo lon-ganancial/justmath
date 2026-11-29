@@ -1,0 +1,67 @@
+
+/* P3.7.6 — one game layout, expanded horizontally only when space permits. */
+.game.full.wide-screen .game-main{max-width:640px}
+.game.full.wide-screen .game-top{max-width:640px}
+.game.wide-screen .play-screen .equation{font-size:clamp(48px,12cqw,88px)}
+.game.wide-screen .play-screen .equation[data-long=true]{font-size:clamp(24px,7cqw,62px)}
+.game.wide-screen .answer{min-height:92px;font-size:clamp(30px,7cqw,44px)}
+.game.wide-screen[data-wide-numbers=true] .answer{min-height:44px;font-size:clamp(22px,5cqw,32px)}
+.game.wide-screen .direct-answer{max-width:370px}
+.keypad-key{-webkit-appearance:none;appearance:none;background-clip:padding-box}
+/* Short landscape: rotate the entire logical portrait UI, not its contents individually. */
+@media (orientation:landscape) and (max-height:539px){
+ body{position:fixed;inset:auto;left:50%;top:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center;overflow:hidden}
+ .launcher-inner{width:min(100%,480px);padding:18px 16px 44px;gap:13px}
+ .launcher-top h1{font-size:24px}
+ .launcher-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .launcher-tile{min-height:0;aspect-ratio:1/1;padding:13px 12px;border-radius:14px}
+ .launcher-tile .tile-symbol{font-size:min(76px,45cqw)}
+ .launcher-tile .arcade-title{font-size:min(23px,14cqw)}
+ .game{--safe-top:env(safe-area-inset-right,0px)!important;--safe-right:env(safe-area-inset-bottom,0px)!important;--safe-bottom:env(safe-area-inset-left,0px)!important;--safe-left:env(safe-area-inset-top,0px)!important}
+ .fullscreen-toggle{width:min(44px,13.75dvh);height:min(44px,13.75dvh);right:max(4px,env(safe-area-inset-bottom,0px));bottom:max(4px,env(safe-area-inset-left,0px))}
+ .settings-toggle{left:max(4px,env(safe-area-inset-top,0px));right:auto}
+ /* Modal dialogs are in the browser top layer and need their own rotation. */
+ .settings-panel,.restart-panel{inset:0;margin:auto;max-width:calc(100dvh - 24px);max-height:calc(100vw - 24px);transform:rotate(90deg);transform-origin:center}
+ .settings-panel{width:min(288px,calc(100dvh - 24px))}
+ .restart-panel{width:min(320px,calc(100dvh - 24px))}
+ .settings-panel[open],.restart-panel[open]{animation:none}
+}
+
+/* The sign control uses the answer row; the Addition keypad retains its grid. */
+.sign-key[hidden]{display:none}
+.game[data-identity=subtraction] .direct-answer{grid-template-columns:minmax(44px,62px) minmax(0,1fr);column-gap:9px}
+.game[data-identity=subtraction] .sign-key{grid-column:1;grid-row:1;background:#ffffff1c;border-color:#ffffff60;color:white;box-shadow:0 4px 0 #21174945}
+.game[data-identity=subtraction] .sign-key[aria-pressed=true]{background:#ffe998;border-color:#ffe998;color:#4e347d;box-shadow:0 4px 0 #d6a447}
+.game[data-identity=subtraction] .direct-display{grid-column:2;grid-row:1}
+.game[data-identity=subtraction] .keypad{grid-column:1 / -1;grid-row:2}
+
+/* The score room uses the selected game's starting identity, not the run world. */
+.scores-heading{display:flex;flex:none;flex-direction:column;align-items:center;gap:4px}
+.scores-subtitle{margin:0;color:#ffffffb8;font-size:13px;font-weight:650;line-height:1.1;letter-spacing:.01em;text-align:center}
+.scores-screen{gap:16px;z-index:1}
+.game.compact .scores-screen{gap:6px}
+.game.compact .scores-screen .board{height:354px}
+.game[data-screen=scores]::after,.viewport.full[data-screen=scores]::before{background:radial-gradient(ellipse at 20% 5%,color-mix(in srgb,var(--scores-light) 30%,transparent),transparent 56%),linear-gradient(160deg,var(--scores-dark),var(--scores-mid) 48%,var(--scores-light))}
+.viewport:not(.full)[data-screen=scores]::before{background:radial-gradient(ellipse 550px 460px at 50% 42%,color-mix(in srgb,var(--scores-mid) 36%,transparent),transparent 100%),linear-gradient(180deg,color-mix(in srgb,var(--scores-dark) 30%,#171727),#131320)}
+.scores-screen .scores-title{text-shadow:0 4px 0 var(--scores-dark)}
+.scores-art{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transform:translateX(8%);transition:opacity 300ms ease,transform 340ms cubic-bezier(.2,.75,.25,1)}
+.game[data-screen=scores] .scores-art{opacity:1;transform:translateX(0)}
+.scores-art .tile-art{z-index:0}
+.scores-art .tile-art svg{left:15%;top:19%;width:min(120px,28%);fill:var(--scores-light);opacity:.15}
+.scores-art .tile-art svg+svg{left:86%;top:76%;width:min(150px,34%);opacity:.12}
+@media(prefers-reduced-motion:reduce){.scores-art{transition:none!important;transform:none!important}.scores-art svg{animation:none!important}}
+/* Feedback accents follow the reached world; green and gold remain semantic. */
+.game[data-identity] .over-title,.game[data-identity] .share-screen .scores-title{text-shadow:0 4px 0 var(--journey-ink)}
+.game[data-identity] .share-brand .arcade-title{text-shadow:0 5px 0 var(--journey-ink),0 8px 18px color-mix(in srgb,var(--journey-ink) 40%,transparent)}
+.game[data-identity] .play-screen .answer.wrong,.game[data-identity] .direct-display.wrong{background:color-mix(in srgb,var(--journey-ink) 28%,white);border-color:color-mix(in srgb,var(--journey-ink) 28%,white);color:color-mix(in srgb,var(--journey-ink) 80%,black)}
+.game[data-identity] .play-screen .answer.wrong{box-shadow:0 3px 0 color-mix(in srgb,var(--journey-ink) 45%,white)}
+
+.game[data-identity] .scores-screen .rank-row .rank{color:color-mix(in srgb,var(--scores-light) 35%,white)}
+.game[data-identity] .scores-empty{color:#ffffffcc}
+.game[data-identity] :is(.play-screen,.over-screen,.share-screen) .primary,.game[data-identity] .keypad-key[data-key=submit],.game[data-identity] .sign-key[aria-pressed=true]{color:var(--journey-ink)}
+.game[data-identity].share-art .share-b-value{text-shadow:0 6px 0 color-mix(in srgb,var(--journey-ink) 28%,transparent)}
+
+/* Restart belongs to the selected game; the settings dialog remains shared. */
+.restart-panel[data-identity]{background:color-mix(in srgb,var(--restart-dark) 65%,#1c1424)}
+.restart-panel[data-identity] p{color:#ffffffd1}
+.restart-panel[data-identity] .primary{color:var(--restart-dark)}

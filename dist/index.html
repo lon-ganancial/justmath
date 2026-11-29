@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Just Math. by LonGanancial</title>
+<meta name="description" content="A simple math game for practicing addition, subtraction, multiplication and division.">
+<meta name="author" content="LonGanancial">
+<link rel="canonical" href="https://justmath.longanancial.com/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#171727">
+
+<meta property="og:title" content="Just Math. by LonGanancial">
+<meta property="og:description" content="A simple math game for practicing addition, subtraction, multiplication and division.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://justmath.longanancial.com/">
+<meta property="og:site_name" content="Just Math.">
+<meta property="og:image" content="https://justmath.longanancial.com/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="Just Math. with four colorful arithmetic symbols.">
+<meta property="og:locale" content="en_US">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Just Math. by LonGanancial">
+<meta name="twitter:description" content="A simple math game for practicing addition, subtraction, multiplication and division.">
+<meta name="twitter:image" content="https://justmath.longanancial.com/assets/og.jpg">
+<meta name="twitter:image:alt" content="Just Math. with four colorful arithmetic symbols.">
+<link rel="stylesheet" href="css/layer-1.css?v=p41">
+<link rel="stylesheet" href="css/layer-2.css?v=p41">
+<link rel="stylesheet" href="css/layer-3.css?v=p423">
+</head>
+<body>
+<section class="launcher" id="launcherScreen" aria-labelledby="launcherTitle" hidden>
+<div class="launcher-inner" id="launcherInner"><header class="launcher-top"><h1 id="launcherTitle">Just Math<span style="color:#ffe17a">.</span></h1></header><div class="launcher-grid" id="launcherGrid"></div><a class="launcher-credit" href="https://longanancial.com/" target="_blank" rel="noopener noreferrer">by LonGanancial</a></div></section>
+
+<div class="viewport" id="viewport"><div class="viewport-world" data-world="2" aria-hidden="true"></div><div class="viewport-world" data-world="3" aria-hidden="true"></div><div class="viewport-world" data-world="4" aria-hidden="true"></div><div class="viewport-world" data-world="5" aria-hidden="true"></div><div class="fit-area" id="fitArea"><main class="game" id="game" aria-label="Addition game">
+<div class="play-scene" aria-hidden="true"><div class="journey-shape a"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><div class="journey-shape b"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div><div class="world-layer" data-world="2"></div><div class="world-layer" data-world="3"></div><div class="world-layer" data-world="4"></div><div class="world-layer" data-world="5"></div></div>
+<div class="home-ambient" aria-hidden="true"></div>
+<div class="scores-art" id="scoresArt" aria-hidden="true"></div>
+<section id="homeScreen" class="screen home-screen" aria-label="Title screen">
+<button id="launcherBack" class="board-back launcher-back" type="button" aria-label="Back to Just Math" title="Back to Just Math"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+<div class="home-hero"><div class="title-block"><h1 class="arcade-title">Addition<span style="color:#ffe17a">.</span></h1></div>
+<div class="home-actions"><button id="startButton" type="button" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="startLabel">Play</span></button><button id="restartRun" aria-haspopup="dialog" type="button" class="secondary" hidden>Start over</button><button id="scoresButton" type="button" class="scores-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H4v2a4 4 0 0 0 4 4M17 5h3v2a4 4 0 0 1-4 4"/></svg>High scores</button></div></div>
+<a class="portfolio-credit" href="https://longanancial.com/" target="_blank" rel="noopener noreferrer">by LonGanancial</a>
+</section>
+<section id="scoresScreen" class="screen scores-screen" aria-labelledby="scoresTitle" hidden>
+<div class="scores-heading"><h2 id="scoresTitle" class="scores-title" tabindex="-1" aria-describedby="scoresGameName">High scores</h2><p id="scoresGameName" class="scores-subtitle">Addition</p></div>
+<div class="board" id="board"><ol id="leaderboard" class="board-list" aria-label="Top ten streaks"></ol><p id="scoresEmpty" class="scores-empty" hidden>No scores yet</p></div>
+<button id="scoresBack" type="button" class="board-back" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><nav id="scorePager" class="score-pager" aria-label="Leaderboard pages" hidden><button type="button" data-page="1" aria-label="Ranks 1 to 5"><span></span></button><button type="button" data-page="2" aria-label="Ranks 6 to 10"><span></span></button><span id="pageStatus" class="sr-only" aria-live="polite"></span></nav>
+<p id="boardNote" class="board-note" hidden>This visit only · storage unavailable</p>
+</section>
+<section id="playScreen" class="screen play-screen" aria-label="Gameplay" hidden><header class="game-top"><div class="streak" id="streak"><svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.2 1.6c.7 4.3-2.8 5.4-2.8 9 0 1.3.6 2.3 1.5 2.8-.1-2.6 2.2-3.9 3.3-5.6 2.8 2 5 4.8 5 8.1a7.2 7.2 0 0 1-14.4 0c0-4.8 3.4-8.9 7.4-14.3z"/></svg><div><div class="streak-value" id="streakValue">0</div><span class="streak-label">Streak</span></div></div></header><section class="game-main" aria-label="Current question"><div class="equation" id="equation" aria-label="3 plus 4"><span class="equation-content" id="equationContent">3<span class="operator">+</span>4</span></div><div class="answers" aria-label="Answer choices"><button class="answer" type="button" data-option="0">6</button><button class="answer" type="button" data-option="1">7</button><button class="answer" type="button" data-option="2">8</button></div><div id="directAnswer" class="direct-answer" hidden><button type="button" id="signToggle" class="keypad-key sign-key" data-key="sign" aria-label="Toggle negative sign" aria-pressed="false" hidden>&plusmn;</button><div id="directDisplay" class="direct-display" role="status" aria-live="polite" aria-label="Your answer"><span id="directValue">?</span></div><div class="keypad" role="group" aria-label="Numeric keypad"><button type="button" class="keypad-key" data-key="1" aria-label="1">1</button><button type="button" class="keypad-key" data-key="2" aria-label="2">2</button><button type="button" class="keypad-key" data-key="3" aria-label="3">3</button><button type="button" class="keypad-key" data-key="4" aria-label="4">4</button><button type="button" class="keypad-key" data-key="5" aria-label="5">5</button><button type="button" class="keypad-key" data-key="6" aria-label="6">6</button><button type="button" class="keypad-key" data-key="7" aria-label="7">7</button><button type="button" class="keypad-key" data-key="8" aria-label="8">8</button><button type="button" class="keypad-key" data-key="9" aria-label="9">9</button><button type="button" class="keypad-key" data-key="delete" aria-label="Delete last digit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10L2 12Z"/><path d="m12 9 6 6m0-6-6 6"/></svg></button><button type="button" class="keypad-key" data-key="0" aria-label="0">0</button><button type="button" class="keypad-key" data-key="submit" aria-label="Submit answer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div></div><div class="status" id="status" role="status" aria-live="polite"></div></section>
+<button id="pauseRun" class="board-back pause-run" type="button" aria-label="Save run and return home" title="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+<button id="reviewNext" class="primary review-next" type="button" aria-label="Continue to game over" title="Continue" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+</section>
+<section id="overScreen" class="screen over-screen" aria-label="Game over" hidden>
+
+<h2 class="over-title" id="overTitle" tabindex="-1">Game over</h2>
+<div class="result-line"><div class="final-score"><span class="final-value" id="finalValue">0</span><span class="final-label">Streak</span></div><div class="rank-divider" id="rankDivider" aria-hidden="true" hidden></div><span class="initial-rank" id="entryRank" hidden></span></div>
+<p class="over-message" id="overMessage"></p>
+<form class="entry-form" id="entryForm" hidden><label class="initial-field"><span class="initial-slots" aria-hidden="true"><span class="initial-slot"></span><span class="initial-slot"></span><span class="initial-slot"></span></span><input id="playerName" class="initial-input" type="text" aria-label="Enter three initials" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></label><button type="submit" id="confirmInitials" class="primary confirm-initials" aria-label="Save score" title="Save score" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></form>
+<div class="over-actions" id="overActions" hidden><button type="button" id="retryButton" class="primary">Play again</button><button type="button" id="homeButton" class="secondary">Home</button></div>
+</section>
+<section id="shareScreen" class="screen share-screen" aria-labelledby="shareTitle" hidden>
+<button id="shareBack" class="board-back" type="button" aria-label="Back to results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+<h2 id="shareTitle" class="scores-title" tabindex="-1">Share streak</h2>
+
+<div class="share-preview-frame" id="sharePreviewFrame"><img id="sharePreview" alt="Your streak card" hidden><p id="sharePreviewStatus" class="share-preview-status" role="status">Preparing your card…</p></div>
+<div class="share-preview-actions" id="sharePreviewActions"><button id="shareNative" class="primary" type="button" hidden disabled>Share</button><button id="shareDownload" class="primary" type="button" disabled>Download PNG</button><button id="shareRetry" class="primary" type="button" hidden>Try again</button></div>
+<p id="shareNotice" class="share-notice" role="status" aria-live="polite"></p>
+</section>
+<button type="button" id="shareButton" class="result-share" aria-label="Share streak" title="Enter three initials to share" hidden disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>Share</span></button>
+<button type="button" class="skip-score" id="skipScore" hidden>Skip</button>
+</main></div></div>
+<button type="button" id="fullscreenToggle" class="fullscreen-toggle" aria-label="Enter fullscreen" aria-pressed="false" title="Enter fullscreen" hidden>
+<svg class="expand-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>
+<svg class="collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/></svg>
+</button>
+<button type="button" id="settingsToggle" class="fullscreen-toggle settings-toggle" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3h3.4l.6 2.4 1.7.9 2.3-.7 2 2.8-1.6 1.8.1 2 1.6 1.8-2 2.8-2.3-.7-1.7.9-.6 2.4h-3.4l-.6-2.4-1.7-.9-2.3.7-2-2.8 1.6-1.8-.1-2-1.6-1.8 2-2.8 2.3.7 1.7-.9.6-2.4Z" transform="translate(0 1)"/><circle cx="12" cy="12" r="3"/></svg></button>
+<dialog id="settingsPanel" class="settings-panel" aria-labelledby="settingsTitle"><div class="settings-heading"><h2 id="settingsTitle">Settings</h2><button type="button" id="settingsClose" class="settings-close" aria-label="Close settings" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><button type="button" id="soundToggle" class="setting-row sound-toggle" aria-label="Sound" aria-pressed="true" title="Mute sound" hidden>
+<svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
+<svg class="muted-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM16 9l5 6m0-6-5 6"/></svg>
+<span class="setting-name">Sound</span><span class="setting-switch" aria-hidden="true"></span></button><button type="button" id="hapticToggle" class="setting-row haptic-toggle" aria-label="Vibration" aria-pressed="true" title="Turn vibration off" hidden><svg class="haptic-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M5 7 3 9l2 3-2 3 2 2M19 7l2 2-2 3 2 3-2 2"/></svg><svg class="haptic-off" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="m3 3 18 18"/></svg><span class="setting-name">Vibration</span><span class="setting-switch" aria-hidden="true"></span></button></dialog>
+<dialog id="restartPanel" class="restart-panel" aria-labelledby="restartTitle" aria-describedby="restartDescription"><h2 id="restartTitle">Start over?</h2><p id="restartDescription">Your unfinished streak will be lost.</p><div class="restart-actions"><button type="button" class="secondary" id="restartCancel" autofocus>Cancel</button><button type="button" class="primary" id="restartConfirm">Start over</button></div></dialog>
+<script type="module" src="js/app.js?v=p442"></script></body></html>

@@ -46,7 +46,7 @@ let visualStyle=null,lobbyDecor=null;
 function prepare(type){
  visualStyle?.remove();visualStyle=null;lobbyDecor?.remove();lobbyDecor=null;
  if(type==='addition')return;
- const p=GAME.visual;game.setAttribute('aria-label',p.name+' game');document.querySelector('.arcade-title').firstChild.textContent=p.name;
+ const p=GAME.visual;game.setAttribute('aria-label',p.name+' game');game.querySelector('.home-screen .arcade-title').firstChild.textContent=p.name;
  let css=`.play-scene,.viewport.full::after{background:${gradient(p.colors[0])}}`;
  p.colors.slice(1).forEach((c,i)=>{css+=`.world-layer[data-world="${i+2}"],.viewport-world[data-world="${i+2}"]{background:${gradient(c)}}`});
  css+=`.journey-shape.a{aspect-ratio:var(--lab-aspect-a,1);border-width:var(--lab-border-a,2px);transition:background-color .65s ease,border-color .65s ease,border-radius .65s ease,width .65s ease,left .65s ease,top .65s ease,transform .65s ease,aspect-ratio .65s ease}.journey-shape.b{aspect-ratio:var(--lab-aspect-b,1);border-width:var(--lab-border-b,2px);transition:background-color .65s ease,border-color .65s ease,border-radius .65s ease,width .65s ease,left .65s ease,top .65s ease,transform .65s ease,aspect-ratio .65s ease}`;

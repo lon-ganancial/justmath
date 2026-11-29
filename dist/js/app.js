@@ -1,6 +1,6 @@
 import { GAME_CATALOG, GAMES, GAME, selectGame } from './config.js?v=p425';
 import { questionFormat, subtractionNegativeRate, subtractionNegativeRange, lastAtOrBelow, difficultyFor, validPair, choosePair, additionChoices, answerChoices, exactRange, exactChoices, sample, resultFor, toQuestion, serializeQuestion, parseQuestion } from './math.js?v=p425';
-import { createEnvironment } from './environment.js?v=p425';
+import { createEnvironment } from './environment.js?v=p443';
 
 // The DOM is static; all IDs exist before this script runs.
 const elements=new Map([...document.querySelectorAll('[id]')].map(el=>[el.id,el]));
